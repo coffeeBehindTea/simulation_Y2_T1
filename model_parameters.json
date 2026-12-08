@@ -1,0 +1,74 @@
+{
+  "model_form": "p = sigmoid(logit(ODE(week-1)) + factor_design @ coefficients)",
+  "ODE": {
+    "A0": 0.8088429186452044,
+    "A_eq": 0.2829595645656958,
+    "k": 0.19672890708097573,
+    "definition": "A_eq + (A0-A_eq)*exp(-k*(teaching_week-1))"
+  },
+  "training": "Teaching Weeks 1-8 only",
+  "holdout": "Teaching Weeks 9-10 only (not used to select combinations)",
+  "course_columns": [
+    "COMP0206",
+    "COMP0207",
+    "COMP0208",
+    "COMP0209"
+  ],
+  "temperature_center_train_C": 6.7144736842105255,
+  "rain_definition": "UCL_East_class_weather.csv rain_at_start_hour True; same as start-hour rain > 0 mm",
+  "afternoon_definition": "Class start hour >= 12:00",
+  "exam_distance_warning": "classes_until_exam is used exactly as supplied; zero may mean not applicable, not necessarily an exam today",
+  "models": {
+    "Baseline": {
+      "coefficients": {},
+      "holdout_MAE": 0.13015564730630935,
+      "holdout_RMSE": 0.15452061943750148
+    },
+    "Course": {
+      "coefficients": {
+        "COMP0206": -0.7445130153880385,
+        "COMP0207": 0.4011442829453178,
+        "COMP0208": -0.20947092758839106,
+        "COMP0209": 0.28344542014162827
+      },
+      "holdout_MAE": 0.10237934434756492,
+      "holdout_RMSE": 0.12750334034171523
+    },
+    "Sunny": {
+      "coefficients": {
+        "sunny": 0.1587738316111916
+      },
+      "holdout_MAE": 0.13174406953277085,
+      "holdout_RMSE": 0.15521734460300596
+    },
+    "Rain": {
+      "coefficients": {
+        "rain": 0.0165677937731577
+      },
+      "holdout_MAE": 0.13015564730630935,
+      "holdout_RMSE": 0.15452061943750148
+    },
+    "Temperature": {
+      "coefficients": {
+        "temperature": 0.027720610537239124
+      },
+      "holdout_MAE": 0.13083092607684677,
+      "holdout_RMSE": 0.15484037991836255
+    },
+    "Afternoon": {
+      "coefficients": {
+        "afternoon": 0.18029833555737468
+      },
+      "holdout_MAE": 0.13732488055943015,
+      "holdout_RMSE": 0.15747361253291528
+    },
+    "Exam_Distance": {
+      "coefficients": {
+        "classes_until_exam": 0.06593742634364587
+      },
+      "holdout_MAE": 0.14912370347873152,
+      "holdout_RMSE": 0.16892227599821075
+    }
+  },
+  "IMPORTANT": "Independent factor coefficients are NOT jointly fitted and should NOT be blindly added together."
+}

@@ -1,0 +1,10 @@
+﻿model,feature,coefficient_log_odds,exp_coefficient_odds_ratio,interpretation_unit
+Course,COMP0206,-0.7445130153880385,0.47496554454046447,course-specific offset from shared baseline
+Course,COMP0207,0.4011442829453178,1.4935327442581179,course-specific offset from shared baseline
+Course,COMP0208,-0.20947092758839106,0.8110132172004301,course-specific offset from shared baseline
+Course,COMP0209,0.28344542014162827,1.3276964128540745,course-specific offset from shared baseline
+Sunny,sunny,0.1587738316111916,1.172072830877715,relative to feature=0
+Rain,rain,0.0165677937731577,1.0167058007721463,relative to feature=0
+Temperature,temperature,0.027720610537239124,1.0281084016374091,per 1 C above training mean
+Afternoon,afternoon,0.18029833555737468,1.1975745889150642,relative to afternoon=0
+Exam_Distance,classes_until_exam,0.06593742634364587,1.0681598764057423,per 1 additional class
