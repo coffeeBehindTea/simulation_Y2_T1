@@ -26,6 +26,7 @@ simulation_Y2_T1/
 ├── figures/                             # Generated plots, metrics tables, and model parameters
 │   ├── factor_model_weights.json        # Fitted model coefficients
 │   ├── reported_model_parameters_*.json # Verification benchmark parameter exports
+│   ├── Parallel_Results/                # Baseline ODE + independent factor model results
 │   ├── *.csv                            # Model evaluation scores (MAE, RMSE)
 │   └── *.png                            # High-resolution visualization plots
 ├── scripts/                             # Runnable simulation & analysis scripts
@@ -35,7 +36,8 @@ simulation_Y2_T1/
 │   ├── sweep_exam_thresholds.py         # Exam proximity sensitivity window sweep
 │   ├── stochastic_simulation_and_analysis.py # Monte Carlo simulation & sensor noise modeling
 │   ├── ode_course_adverse_time.py       # ODE + Course + Adverse Weather + Time-of-Day
-│   └── ode_course_rain_time.py          # ODE + Course + Rain + Time-of-Day
+│   ├── ode_course_rain_time.py          # ODE + Course + Rain + Time-of-Day
+│   └── parallel_ode_factors.py          # Baseline ODE + independent factors, including wind
 ├── requirements.txt                     # Python package dependencies
 ├── .gitignore                           # Git ignore rules
 └── README.md                            # Project overview and reproduction guide
@@ -56,6 +58,7 @@ simulation_Y2_T1/
 | `scripts/stochastic_simulation_and_analysis.py` | End-to-end Monte Carlo simulation ($X_i \sim \text{Binomial}(N_i, P_i)$), RFID sensor noise modeling, CI estimation, and parameter sensitivity analysis. |
 | `scripts/ode_course_adverse_time.py` | Independent joint evaluation for adverse weather (rain > 1mm or wind > 20km/h) and afternoon time offsets. |
 | `scripts/ode_course_rain_time.py` | Independent joint evaluation for rain occurrence and afternoon time offsets. |
+| `scripts/parallel_ode_factors.py` | Fits a baseline ODE and independent Course, Sunny, Rain, Temperature, Wind, Afternoon, and Exam Distance models; outputs per-session predictions and Week 9–10 holdout scores under `figures/Parallel_Results/`. |
 
 ## Quickstart
 
@@ -92,6 +95,11 @@ python scripts/stochastic_simulation_and_analysis.py
 # 6. Adverse weather & rain interaction models
 python scripts/ode_course_adverse_time.py
 python scripts/ode_course_rain_time.py
+
+# 7. Baseline ODE and independent factor fits (including continuous wind)
+python scripts/parallel_ode_factors.py
 ```
 
 All plots and CSV metric summaries will be generated and saved to `figures/`.
+The parallel factor models are fitted independently; do not add their coefficients
+together to infer a combined model.

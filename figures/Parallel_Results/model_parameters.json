@@ -1,0 +1,79 @@
+{
+  "model_form": "p = sigmoid(logit(ODE(week-1)) + independent_factor @ beta)",
+  "training": "Teaching Weeks 1-8 only",
+  "holdout": "Teaching Weeks 9-10 only",
+  "ODE": {
+    "A0": 0.8088429197141225,
+    "A_eq": 0.2829595723708875,
+    "k": 0.19672891253826394,
+    "definition": "A_eq + (A0-A_eq)*exp(-k*(teaching_week-1))"
+  },
+  "centering": {
+    "Temperature": 6.7144736842105255,
+    "Wind": 12.997368421052633
+  },
+  "rain_definition": "rain_at_start_hour; checked against start-hour rainfall > 0 mm",
+  "wind_definition": "Continuous wind_kmh from the matched class-hour weather row",
+  "afternoon_definition": "Class start hour >= 12:00",
+  "exam_distance_warning": "classes_until_exam is used as supplied; zero may mean not applicable",
+  "models": {
+    "Baseline": {
+      "coefficients": {},
+      "holdout_MAE": 0.13015564799225507,
+      "holdout_RMSE": 0.15452061958782926
+    },
+    "Course": {
+      "coefficients": {
+        "COMP0206": -0.7445131159842805,
+        "COMP0207": 0.4011442386811507,
+        "COMP0208": -0.2094709366150798,
+        "COMP0209": 0.28344552483168345
+      },
+      "holdout_MAE": 0.10237934739802929,
+      "holdout_RMSE": 0.12750334338018424
+    },
+    "Sunny": {
+      "coefficients": {
+        "sunny": 0.15877382755139535
+      },
+      "holdout_MAE": 0.13174407035198366,
+      "holdout_RMSE": 0.15521734482650623
+    },
+    "Rain": {
+      "coefficients": {
+        "rain": 0.016567736978717905
+      },
+      "holdout_MAE": 0.13015564799225504,
+      "holdout_RMSE": 0.15452061958782926
+    },
+    "Temperature": {
+      "coefficients": {
+        "temperature": 0.027720614135720818
+      },
+      "holdout_MAE": 0.13083092710020292,
+      "holdout_RMSE": 0.15484038048488324
+    },
+    "Wind": {
+      "coefficients": {
+        "wind_kmh": -0.0012385361570415668
+      },
+      "holdout_MAE": 0.12978755860152807,
+      "holdout_RMSE": 0.15429797161064449
+    },
+    "Afternoon": {
+      "coefficients": {
+        "afternoon": 0.18029835678956097
+      },
+      "holdout_MAE": 0.13732488211948846,
+      "holdout_RMSE": 0.15747361380594221
+    },
+    "Exam_Distance": {
+      "coefficients": {
+        "classes_until_exam": 0.0659374331375324
+      },
+      "holdout_MAE": 0.14912370642793077,
+      "holdout_RMSE": 0.16892227886484876
+    }
+  },
+  "warning": "Factor models are fit independently; do not add their coefficients together."
+}
