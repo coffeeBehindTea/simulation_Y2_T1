@@ -346,7 +346,7 @@ def main():
 
     def write_csv(filename, content, fieldnames):
         with (OUTPUT / filename).open("w", newline="", encoding="utf-8-sig") as handle:
-            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer = csv.DictWriter(handle, fieldnames=fieldnames, lineterminator="\n")
             writer.writeheader()
             writer.writerows(content)
 
