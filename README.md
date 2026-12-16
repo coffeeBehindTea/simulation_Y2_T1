@@ -1,7 +1,7 @@
 # Simulation_Y2_T1 Repository
 
 ## Overview
-This repository contains the **Modelling and Simulation** project for COMP0212 (UCL Year 2 Term 1). It implements a hybrid deterministic–stochastic model of student lecture attendance, fits a first‑order ODE baseline, adds categorical and environmental covariates (course one-hots, weather, time-of-day, exam distance), runs Monte‑Carlo simulations with RFID sensor noise, and evaluates the models on a hold‑out test set (Weeks 9–10).
+This repository contains the **Modelling and Simulation** project for COMP0212 (UCL Year 2 Term 1). It implements attendance models based on a first-order ODE baseline, categorical and environmental covariates, Monte Carlo simulation, and hold-out evaluation. The independent-factor analysis includes course, weather, time-of-day, wind, and exam-distance variants; these fits are not combined.
 
 ## Directory Structure
 ```text
