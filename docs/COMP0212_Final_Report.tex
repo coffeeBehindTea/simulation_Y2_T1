@@ -1,0 +1,227 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{bbm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\title{\textbf{Modelling and Stochastic Simulation of Student Course Attendance Dynamics}}
+\author{Jenny Zhu \and Daimin Li \and Yutong Liu}
+\date{COMP0212 Modelling and Simulation --- Term 1}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Introduction}
+\subsection{Background and research questions}
+Attendance varies over a term and between individual teaching sessions. This project
+develops a compact model of that behaviour using a deterministic time trend, an
+environmental covariate, and stochastic attendance and measurement processes.
+Prior educational research has linked attendance with academic performance
+\cite{crede2010,marburger2006}, while logistic models provide a natural mapping from
+covariate-adjusted scores to probabilities \cite{agresti2002,train2009}. We ask:
+\begin{enumerate}
+    \item Can a first-order ordinary differential equation describe the term-long
+    change in cohort attendance propensity?
+    \item Does high wind speed at the start of a class improve the baseline model's
+    session-level predictions?
+    \item How do finite-cohort sampling and assumed card-reader noise affect
+    simulated attendance records?
+\end{enumerate}
+
+\subsection{Relevance to the module}
+The project addresses the three COMP0212 themes: differential equations through an
+ODE baseline; randomness through binomial attendance and simulated measurement
+noise; and statistical data analysis through likelihood fitting, holdout evaluation,
+confidence intervals, and sensitivity analysis.
+
+\section{Data and assumptions}
+The data contain 94 retained teaching sessions across four UCL East modules, from
+12 January to 26 March 2026. Each session has an eligible cohort of 58 students.
+The outcome is recorded card-tap attendance divided by the eligible count; it is
+not a direct measure of all physical attendance. Class-hour weather observations
+are matched to the local start time. Weeks 1--8 provide 76 training sessions and
+Weeks 9--10 provide 18 holdout sessions.
+
+The analysis assumes a fixed cohort, conditionally independent student attendance
+given a session probability, and a shared baseline decay curve across modules.
+Wind is represented by a binary indicator, equal to one when the matched wind speed
+is greater than 20 km/h. The threshold is exploratory. The sensor model assumes
+independent additive Gaussian noise with standard deviation 0.015 on the attendance
+proportion, clipped to $[0,1]$.
+
+\section{Methods}
+\subsection{Baseline ODE}
+Let $A(t)$ denote baseline attendance propensity at teaching-week offset
+$t=\text{week}-1$. We use the relaxation equation
+\begin{equation}
+    \frac{dA}{dt}=-k(A-A_{\mathrm{eq}}), \qquad A(0)=A_0,
+\end{equation}
+with solution
+\begin{equation}
+    A(t)=A_{\mathrm{eq}}+(A_0-A_{\mathrm{eq}})e^{-kt}.
+\end{equation}
+The parameters are fitted by bounded nonlinear least squares to the pooled weekly
+attendance proportions from training Weeks 1--8. The fitted values are
+$A_0=0.808843$, $A_{\mathrm{eq}}=0.282960$, and $k=0.196729$ per teaching week.
+
+\subsection{Final attendance model}
+The final model adds only a binary high-wind offset to the ODE's log odds:
+\begin{equation}
+    p_i=\operatorname{sigmoid}\left[
+    \operatorname{logit}(A(t_i))+
+    \beta_{\mathrm{wind}}\mathbbm{1}(v_i>20\ \mathrm{km/h})
+    \right].
+\end{equation}
+The coefficient is fitted on training attendance counts by minimizing the binomial
+negative log-likelihood. No course, time-of-day, rain, or temperature adjustment is
+included in this final specification. The fitted coefficient is
+$\beta_{\mathrm{wind}}=-0.075318$ (odds ratio $0.9274$).
+
+\subsection{Stochastic simulation and evaluation}
+For each session, simulated attendance counts follow
+\begin{equation}
+    X_i\sim\operatorname{Binomial}(N_i,p_i),\qquad
+    Y_i=\operatorname{clip}\left(\frac{X_i}{N_i}+\epsilon_i,0,1\right),
+    \qquad \epsilon_i\sim\mathcal{N}(0,0.015^2).
+\end{equation}
+We run 2,000 trials with random seed 42. Empirical 2.5th and 97.5th percentiles
+give the per-session Monte Carlo intervals. Predictive performance is evaluated on
+the 18 Week 9--10 sessions using MAE and RMSE in percentage points (pp). We also
+report a Student's $t$ interval for the mean signed holdout error; this interval
+describes uncertainty in the mean error across sessions, not the per-session
+Monte Carlo interval.
+
+\section{Results}
+\subsection{Deterministic holdout performance}
+The table compares the final specification with the pure baseline, both evaluated
+on the same holdout sessions. Signed error is prediction minus observed rate.
+\begin{table}[ht]
+\centering
+\caption{Week 9--10 deterministic holdout errors (percentage points).}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Mean error & 95\% CI for mean & MAE & RMSE & $n$\\
+\midrule
+Baseline ODE & 1.165 & [$-6.719$, 9.049] & 13.016 & 15.452 & 18\\
+Baseline ODE + high wind & 0.681 & [$-7.143$, 8.505] & 12.725 & 15.306 & 18\\
+\bottomrule
+\end{tabular}
+\end{table}
+The high-wind model modestly reduces holdout MAE by 0.290 pp and RMSE by 0.146 pp
+relative to the baseline. Seven training sessions and five holdout sessions exceed
+the wind threshold. The confidence interval for mean error includes zero for both
+models.
+
+\subsection{Monte Carlo results}
+The seeded simulation gives the following holdout summaries from the Monte Carlo
+mean predictions:
+\begin{table}[ht]
+\centering
+\caption{Holdout errors using Monte Carlo mean predictions (percentage points).}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Mean error & 95\% CI for mean & MAE & RMSE & $n$\\
+\midrule
+Baseline ODE & 1.166 & [$-6.716$, 9.047] & 13.005 & 15.445 & 18\\
+Baseline ODE + high wind & 0.664 & [$-7.148$, 8.477] & 12.716 & 15.281 & 18\\
+\bottomrule
+\end{tabular}
+\end{table}
+The small difference from the deterministic scores arises because these values use
+the finite-trial Monte Carlo means after adding simulated sensor noise.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/Final_Model/holdout_predictions.png}
+\caption{Observed holdout attendance and deterministic predictions from the baseline
+and final Baseline ODE + high-wind model.}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/Final_Model/monte_carlo_simulation.png}
+\caption{Final-model Monte Carlo attendance rates with empirical 95\% simulation
+intervals; shaded regions indicate training and holdout sessions.}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/parameter_sensitivity_ode.png}
+\caption{Sensitivity of the baseline ODE trajectory to its decay rate $k$ and
+initial propensity $A_0$.}
+\end{figure}
+
+\subsection{Exploratory comparisons}
+The repository also contains course, weather, time-of-day, temperature, and exam
+distance comparisons. These are exploratory alternatives and are not components
+of the selected final model. For example, an exploratory joint model using course
+and adverse weather (rain above 1 mm or wind above 20 km/h) has a lower holdout
+MAE than the selected model, but it is a different, more complex specification.
+The final Baseline ODE + high-wind model should therefore not be described as the
+best-scoring model among every configuration examined.
+
+\section{Discussion and conclusion}
+The final model connects a continuous-time ODE trend to a session-level
+environmental adjustment, then uses binomial sampling and measurement noise to
+represent stochastic observations. On this dataset, adding the high-wind indicator
+slightly improves the pure baseline's holdout scores. However, the improvement is
+small, only seven training and five holdout sessions are high-wind, and the same
+holdout was examined during feature comparison. The wind coefficient is an
+observational association, not evidence that wind causes lower attendance. The
+results should be treated as exploratory and need validation on new sessions.
+
+Limitations include the small number of sessions, the use of card taps as a proxy
+for attendance, the fixed-cohort and conditional-independence assumptions, and
+the assumed Gaussian sensor-noise model. Course and scheduling effects may be
+confounded in the exploratory comparisons. Future work could collect a larger
+prospective dataset, validate on a genuinely unseen term, and model student-level
+heterogeneity.
+
+\section*{Individual contributions}
+\textbf{Jenny Zhu:} prepared and filtered attendance records, matched weather data
+to session times, and conducted exploratory data analysis.
+
+\textbf{Daimin Li:} formulated the ODE baseline, implemented parameter estimation
+and factor fitting, and evaluated exam-distance models.
+
+\textbf{Yutong Liu:} developed and validated the Monte Carlo simulation, performed
+holdout statistical evaluation and ODE sensitivity analysis, and prepared the
+report and repository documentation.
+
+\section*{AI use statement}
+ChatGPT and Gemini were used to assist with code optimization, statistical pipeline
+refactoring, and LaTeX typesetting verification. GitHub Copilot was also used to
+integrate and validate the final Baseline ODE + high-wind implementation and to
+review the corresponding report updates. The group is responsible for checking
+the methods, results, and final submitted content.
+
+\section*{Code}
+Source code and reproducibility instructions:
+\url{https://github.com/coffeeBehindTea/simulation_Y2_T1}
+
+\begin{thebibliography}{9}
+\bibitem{crede2010}
+M. Cred{\'e}, S. G. Roch, and U. M. Kieszczynka,
+``Class attendance in college: A meta-analytic review of the correlation of class
+attendance with grades and student characteristics,''
+\emph{Review of Educational Research}, vol. 80, no. 2, pp. 272--295, 2010.
+
+\bibitem{marburger2006}
+D. R. Marburger, ``Does mandatory attendance improve student performance?''
+\emph{The Journal of Economic Education}, vol. 37, no. 2, pp. 148--155, 2006.
+
+\bibitem{agresti2002}
+A. Agresti, \emph{Categorical Data Analysis}, 2nd ed. Hoboken, NJ:
+John Wiley \& Sons, 2002.
+
+\bibitem{train2009}
+K. E. Train, \emph{Discrete Choice Methods with Simulation}, 2nd ed.
+Cambridge: Cambridge University Press, 2009.
+\end{thebibliography}
+\end{document}

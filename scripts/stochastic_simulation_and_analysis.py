@@ -4,7 +4,7 @@ COMP0212 Modelling and Simulation
 
 This script:
 1. Loads cleaned session attendance and environmental data using load_sessions().
-2. Computes the Baseline ODE, ODE + Course, and ODE + Course + Weather predicted probabilities.
+2. Computes the final Baseline ODE + high-wind model and exploratory comparators.
 3. Simulates individual student attendance via Monte Carlo Binomial draws:
    X_i ~ Binomial(N_i, P_i), where P_i is the model-derived attendance probability.
 4. Simulates sensor/card-reader noise on the observed counts (Gaussian / additive counting noise).
@@ -24,6 +24,7 @@ import matplotlib.pyplot as plt
 from scipy.special import expit, logit
 
 from compare_single_factors import load_sessions, fit_baseline
+from final_baseline_wind import fit_wind_coefficient
 
 # Set random seed for exact reproducibility
 SEED = 42
@@ -38,14 +39,21 @@ def run_simulation_pipeline():
     with open(WEIGHTS_PATH, "r") as f:
         weights = json.load(f)
 
-    # 1. Baseline ODE
-    A0 = weights["baseline"]["A0"]
-    A_eq = weights["baseline"]["A_eq"]
-    k = weights["baseline"]["k"]
-
-    t = sessions["Teaching Week Number"].to_numpy() - 1.0
-    A_t = A_eq + (A0 - A_eq) * np.exp(-k * t)
+    # Fit the shared baseline on training weeks only and use it for all models.
+    weeks = sessions["Teaching Week Number"]
+    train_mask = weeks.between(1, 8).to_numpy()
+    test_mask = weeks.between(9, 10).to_numpy()
+    ode_parameters, A_t = fit_baseline(
+        sessions, pd.Series(train_mask, index=sessions.index)
+    )
+    A0, A_eq, k = ode_parameters
     base_logit = logit(np.clip(A_t, 1e-6, 1.0 - 1e-6))
+
+    sessions["wind_kmh"] = pd.to_numeric(sessions["wind_kmh"], errors="coerce")
+    if sessions["wind_kmh"].isna().any():
+        raise ValueError("Missing or invalid matched wind speed")
+    beta_wind, high_wind = fit_wind_coefficient(sessions, train_mask, A_t)
+    p_wind = expit(base_logit + beta_wind * high_wind)
 
     # Course one-hot
     courses = ["COMP0206", "COMP0207", "COMP0208", "COMP0209"]
@@ -70,20 +78,20 @@ def run_simulation_pipeline():
     sessions["p_course"] = p_course
     sessions["p_course_temp"] = p_pair
 
-    # Cohort size
-    cohort_size = sessions["Total"].iloc[0] # 58
     n_sessions = len(sessions)
     num_trials = 2000
 
     sim_results = {}
     for model_name, p in [
         ("Baseline ODE", A_t),
+        ("Baseline ODE + high wind", p_wind),
         ("ODE + Course", p_course),
         ("ODE + Course + Temp", p_pair)
     ]:
         # Binomial Monte Carlo draws: shape (num_trials, n_sessions)
-        sim_counts = RNG.binomial(n=cohort_size, p=p, size=(num_trials, n_sessions))
-        sim_rates = sim_counts / cohort_size
+        totals = sessions["Total"].to_numpy(dtype=int)
+        sim_counts = RNG.binomial(n=totals, p=p, size=(num_trials, n_sessions))
+        sim_rates = sim_counts / totals
 
         # Sensor RFID noise: N(0, 0.015^2)
         sensor_noise = RNG.normal(loc=0.0, scale=0.015, size=(num_trials, n_sessions))
@@ -103,7 +111,7 @@ def run_simulation_pipeline():
 
     # Statistical Evaluation on Weeks 9-10 holdout
     sessions["attendance_rate"] = sessions["Attended"] / sessions["Total"]
-    holdout_mask = (sessions["Teaching Week Number"] >= 9).to_numpy()
+    holdout_mask = test_mask
     actual_rates = sessions.loc[holdout_mask, "attendance_rate"].to_numpy()
     n_holdout = len(actual_rates) # 18
 
@@ -141,7 +149,7 @@ def run_simulation_pipeline():
     session_idx = np.arange(n_sessions)
     obs = sessions["attendance_rate"].to_numpy() * 100.0
 
-    res = sim_results["ODE + Course"]
+    res = sim_results["Baseline ODE + high wind"]
     mean_sim = res["mean_rate"] * 100.0
     ci_low = res["ci_lower"] * 100.0
     ci_up = res["ci_upper"] * 100.0
@@ -153,10 +161,11 @@ def run_simulation_pipeline():
     plt.axvline(split_idx - 0.5, color="#e11d48", linestyle="--", linewidth=1.5, label="Train/Holdout Split")
 
     plt.fill_between(session_idx, ci_low, ci_up, color="#0284c7", alpha=0.25, label="95% Monte Carlo CI (Binomial + Sensor Noise)")
-    plt.plot(session_idx, mean_sim, color="#0369a1", linewidth=2.0, label="Stochastic Simulation Mean (ODE + Course)")
+    plt.plot(session_idx, mean_sim, color="#0369a1", linewidth=2.0,
+             label="Stochastic Simulation Mean (Baseline ODE + high wind)")
     plt.scatter(session_idx, obs, color="#0f172a", s=22, zorder=5, label="Recorded Card-Tap Attendance")
 
-    plt.title("Stochastic Monte Carlo Attendance Simulation vs Ground Truth (94 Sessions)", fontsize=12, fontweight="bold")
+    plt.title("Final Baseline ODE + High-Wind Monte Carlo Model (94 Sessions)", fontsize=12, fontweight="bold")
     plt.xlabel("Teaching Session Sequence (Chronological)", fontsize=10.5)
     plt.ylabel("Attendance Rate (%)", fontsize=10.5)
     plt.ylim(0, 105)

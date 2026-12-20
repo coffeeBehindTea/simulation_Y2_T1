@@ -2,7 +2,9 @@
 
 *COMP0212 Modeling and Simulation  ·  22 November 2026*
 
-The shared ODE with a course adjustment had the lowest error on the 18 sessions held out in Weeks 9–10. Its MAE was 10.238 percentage points versus 13.016 for the pure baseline. The best pair, course and feels-like temperature, reached 10.264. In the sweep of exam cutoffs from 1 to 10, the pure baseline still had the lowest rolling-test MAE.
+The exploratory course-adjusted ODE had the lowest error among the original single-factor comparisons. The final model selected for the report is instead the shared ODE baseline plus a binary high-wind indicator (`wind_kmh > 20`). On the 18 sessions held out in Weeks 9–10, this final model has MAE 12.725 percentage points and RMSE 15.306, compared with 13.016 and 15.452 for the pure baseline. Only 7 training sessions and 5 holdout sessions exceeded the wind threshold. The small improvement is uncertain and is not evidence of a causal wind effect.
+
+The final model definition and reproducible outputs are in [`scripts/final_baseline_wind.py`](../scripts/final_baseline_wind.py) and [`figures/Final_Model/`](../figures/Final_Model/). The Monte Carlo pipeline in `scripts/stochastic_simulation_and_analysis.py` now includes this final model. Earlier course, temperature, rain, and adverse-weather results below are exploratory comparisons, not the selected final specification. In particular, results from the joint course-plus-adverse-weather model must not be attributed to the baseline-plus-wind model.
 
 ## Stage Objectives and Outputs
 

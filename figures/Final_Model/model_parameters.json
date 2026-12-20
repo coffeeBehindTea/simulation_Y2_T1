@@ -1,0 +1,42 @@
+{
+  "model": "Baseline ODE + binary high-wind log-odds offset",
+  "baseline_ode": {
+    "equation": "A(t)=A_eq+(A0-A_eq)*exp(-k*t)",
+    "time": "teaching_week - 1",
+    "A0": 0.8088429197141225,
+    "A_eq": 0.2829595723708875,
+    "k_per_week": 0.19672891253826394,
+    "fit": "bounded nonlinear least squares on pooled Weeks 1-8 attendance rates"
+  },
+  "final_model": {
+    "equation": "p_i=sigmoid(logit(A(t_i))+beta_wind*I(wind_kmh>20))",
+    "wind_threshold_kmh": 20.0,
+    "wind_coefficient_log_odds": -0.07531837977742857,
+    "wind_odds_ratio": 0.927448158579551,
+    "fit": "binomial negative log-likelihood on Weeks 1-8 attendance counts"
+  },
+  "data": {
+    "sessions": 94,
+    "training_sessions": 76,
+    "holdout_sessions": 18,
+    "training_high_wind_sessions": 7,
+    "holdout_high_wind_sessions": 5
+  },
+  "monte_carlo": {
+    "trials": 2000,
+    "random_seed": 42,
+    "attendance_distribution": "Binomial(total_students_i, p_i)",
+    "sensor_noise": "Gaussian N(0,0.015^2) on attendance rate, clipped to [0,1]",
+    "interval": "Empirical 2.5th and 97.5th percentiles over Monte Carlo trials"
+  },
+  "holdout_metrics": {
+    "n_test": 18,
+    "mean_error_pp": 0.6809052608136332,
+    "sd_error_pp": 15.733722628021784,
+    "mean_error_ci95_lower_pp": -7.143290928764745,
+    "mean_error_ci95_upper_pp": 8.505101450392011,
+    "MAE_pp": 12.725076921191427,
+    "RMSE_pp": 15.305583307770016
+  },
+  "interpretation_note": "The wind coefficient is an association in this small observational dataset, not a causal effect. Feature choice used the same Week 9-10 holdout, so reported holdout performance is exploratory rather than a final untouched test."
+}

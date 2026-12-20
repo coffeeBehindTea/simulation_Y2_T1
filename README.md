@@ -1,7 +1,7 @@
 # Simulation_Y2_T1 Repository
 
 ## Overview
-This repository contains the **Modelling and Simulation** project for COMP0212 (UCL Year 2 Term 1). It implements attendance models based on a first-order ODE baseline, categorical and environmental covariates, Monte Carlo simulation, and hold-out evaluation. The independent-factor analysis includes course, weather, time-of-day, wind, and exam-distance variants; these fits are not combined.
+This repository contains the **Modelling and Simulation** project for COMP0212 (UCL Year 2 Term 1). The selected final attendance model is a first-order ODE baseline with a binary high-wind log-odds adjustment (matched class-start wind speed > 20 km/h). Other course, weather, time-of-day, and exam-distance models are retained as exploratory comparisons. The final model is evaluated with a chronological holdout and a reproducible Monte Carlo simulation.
 
 ## Directory Structure
 ```text
@@ -20,13 +20,14 @@ simulation_Y2_T1/
 │   ├── RAI_attendance_with_weather.csv  # Attendance matched with hourly weather
 │   └── combined_courses.csv             # Primary feature matrix used for modeling
 ├── docs/                                # Technical documentation and handovers
+│   ├── COMP0212_Final_Report.tex        # Final Baseline ODE + high-wind report source
 │   ├── COMP0212_Attendance_Simulation_Project_Handover.docx
 │   ├── attendance_factor_retrospective.en.md
-│   └── attendance_factor_retrospective.zh-CN.md
 ├── figures/                             # Generated plots, metrics tables, and model parameters
 │   ├── factor_model_weights.json        # Fitted model coefficients
 │   ├── reported_model_parameters_*.json # Verification benchmark parameter exports
 │   ├── Parallel_Results/                # Baseline ODE + independent factor model results
+│   ├── Final_Model/                     # Selected Baseline ODE + high-wind model results
 │   ├── *.csv                            # Model evaluation scores (MAE, RMSE)
 │   └── *.png                            # High-resolution visualization plots
 ├── scripts/                             # Runnable simulation & analysis scripts
@@ -37,7 +38,8 @@ simulation_Y2_T1/
 │   ├── stochastic_simulation_and_analysis.py # Monte Carlo simulation & sensor noise modeling
 │   ├── ode_course_adverse_time.py       # ODE + Course + Adverse Weather + Time-of-Day
 │   ├── ode_course_rain_time.py          # ODE + Course + Rain + Time-of-Day
-│   └── parallel_ode_factors.py          # Baseline ODE + independent factors, including wind
+│   ├── parallel_ode_factors.py          # Exploratory independent-factor comparisons
+│   └── final_baseline_wind.py           # Selected Baseline ODE + high-wind model
 ├── requirements.txt                     # Python package dependencies
 ├── .gitignore                           # Git ignore rules
 └── README.md                            # Project overview and reproduction guide
@@ -59,6 +61,7 @@ simulation_Y2_T1/
 | `scripts/ode_course_adverse_time.py` | Independent joint evaluation for adverse weather (rain > 1mm or wind > 20km/h) and afternoon time offsets. |
 | `scripts/ode_course_rain_time.py` | Independent joint evaluation for rain occurrence and afternoon time offsets. |
 | `scripts/parallel_ode_factors.py` | Fits a baseline ODE and independent Course, Sunny, Rain, Temperature, Wind, Afternoon, and Exam Distance models; outputs per-session predictions and Week 9–10 holdout scores under `figures/Parallel_Results/`. |
+| `scripts/final_baseline_wind.py` | Fits the selected Baseline ODE + binary high-wind model (`wind_kmh > 20`) on Weeks 1–8 and exports Week 9–10 scores, per-session predictions, and Monte Carlo intervals under `figures/Final_Model/`. |
 
 ## Quickstart
 
@@ -89,17 +92,21 @@ python scripts/compare_exam_distance.py
 # 4. Exam window sensitivity sweep
 python scripts/sweep_exam_thresholds.py
 
-# 5. Stochastic Monte Carlo simulation & sensitivity analysis
+# 5. Final-model Monte Carlo simulation & ODE sensitivity analysis
 python scripts/stochastic_simulation_and_analysis.py
 
 # 6. Adverse weather & rain interaction models
 python scripts/ode_course_adverse_time.py
 python scripts/ode_course_rain_time.py
 
-# 7. Baseline ODE and independent factor fits (including continuous wind)
+# 7. Exploratory independent-factor comparisons
 python scripts/parallel_ode_factors.py
+
+# 8. Fit and evaluate the selected Baseline ODE + high-wind model
+python scripts/final_baseline_wind.py
 ```
 
 All plots and CSV metric summaries will be generated and saved to `figures/`.
-The parallel factor models are fitted independently; do not add their coefficients
-together to infer a combined model.
+The selected model is `p = sigmoid(logit(A(t)) + beta_wind * I(wind_kmh > 20))`;
+it does not include a course adjustment. The wind association is exploratory and
+not causal; its feature was selected after examining the same 18-session holdout.
